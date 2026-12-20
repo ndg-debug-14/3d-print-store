@@ -27,7 +27,14 @@ const STR = {
     use_kitchen: 'Cocina', use_bathroom: 'Baño / con agua',
     str_decorative: 'Solo decoración', str_everyday: 'Uso diario', str_strong: 'Resistente / aguanta peso',
     sizeLabel: 'Tamaño', originalSize: 'tamaño original', useLabel: 'Uso', strengthLabel: 'Resistencia', neededLabel: 'Para el',
-    soon: 'pronto',
+    soon: 'pronto', printStyle: 'Tipo de impresión', settings: 'Ajustes',
+    prof_auto: 'Que elija Nico', profd_auto: 'Lo mejor si no estás seguro',
+    prof_balanced: 'Equilibrado', profd_balanced: 'Va bien para casi todo',
+    prof_fast: 'Rápido', profd_fast: 'Listo antes, acabado más basto',
+    prof_quality: 'Máximo detalle', profd_quality: 'Más liso y preciso, tarda más',
+    prof_strong: 'Extra resistente', profd_strong: 'Para piezas que aguantan peso o uso duro',
+    prof_saver: 'Económico', profd_saver: 'Gasta menos filamento, más barato',
+    prof_custom: 'Elegir exacto', profd_custom: 'Elige tú el relleno y la altura de capa',
     aiSearch: 'Buscar en MakerWorld', aiSearched: 'Buscando "{w}" en MakerWorld en una pestaña nueva. Copia el enlace del modelo que te guste en el pedido.',
     clearTest: 'Borrar mis pedidos de prueba', clearNone: 'No tienes pedidos de prueba.',
     clearConfirm: '¿Borrar tus {n} pedido(s) de prueba y sus archivos? Los pedidos de la familia no se tocan.',
@@ -91,7 +98,14 @@ const STR = {
     use_kitchen: 'Kitchen', use_bathroom: 'Bathroom / wet',
     str_decorative: 'Decoration only', str_everyday: 'Everyday use', str_strong: 'Strong / holds weight',
     sizeLabel: 'Size', originalSize: 'original size', useLabel: 'Use', strengthLabel: 'Strength', neededLabel: 'Needed by',
-    soon: 'soon',
+    soon: 'soon', printStyle: 'Print style', settings: 'Settings',
+    prof_auto: 'Let Nico choose', profd_auto: 'Best if you are not sure',
+    prof_balanced: 'Good all-rounder', profd_balanced: 'Works well for most things',
+    prof_fast: 'Quick print', profd_fast: 'Ready sooner, rougher surface',
+    prof_quality: 'Fine detail', profd_quality: 'Smoother and sharper, takes longer',
+    prof_strong: 'Extra strong', profd_strong: 'For parts that hold weight or get used hard',
+    prof_saver: 'Budget', profd_saver: 'Uses less filament, cheaper',
+    prof_custom: 'Choose exactly', profd_custom: 'Pick infill and layer height yourself',
     aiSearch: 'Search MakerWorld', aiSearched: 'Searching MakerWorld for "{w}" in a new tab. Copy the link of a model you like into the order.',
     clearTest: 'Clear my test orders', clearNone: 'You have no test orders.',
     clearConfirm: 'Delete your {n} test order(s) and their files? Family orders are not touched.',
@@ -190,6 +204,25 @@ function fmtPrice(p) {
 function filamentLabel(f) {
   if (!f) return '—';
   return `${f.material} ${f.color} (${f.name})`;
+}
+
+// Print style presets -> layer height (mm) and infill (%), saved in the order.
+const PROFILES = {
+  balanced: { layer: 0.20, infill: 15 },
+  fast:     { layer: 0.28, infill: 10 },
+  quality:  { layer: 0.12, infill: 15 },
+  strong:   { layer: 0.20, infill: 40 },
+  saver:    { layer: 0.24, infill: 8 }
+};
+
+// "Good all-rounder (0.20 mm · 15%)", or just the numbers for custom settings.
+function settingsText(o, nobody) {
+  if (o.infill === null && o.layer_height === null) return t(nobody || 'recommended');
+  const nums = [o.layer_height !== null ? Number(o.layer_height).toFixed(2) + ' mm' : null,
+    o.infill !== null ? o.infill + '%' : null].filter(Boolean).join(' · ');
+  const key = Object.keys(PROFILES).find(k =>
+    PROFILES[k].layer === Number(o.layer_height) && PROFILES[k].infill === o.infill);
+  return key ? t('prof_' + key) + ' (' + nums + ')' : nums;
 }
 
 // One line with size, use, strength and deadline (only the parts that are set).

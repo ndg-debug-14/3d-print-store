@@ -24,6 +24,21 @@ function updateSizeMode() {
   sizeHint.hidden = !custom;
 }
 orderForm.querySelectorAll('input[name=sizeMode]').forEach(r => r.addEventListener('change', updateSizeMode));
+// Print style: a preset fills infill + layer height; "custom" shows the dropdowns.
+const customBox = document.getElementById('custom-settings');
+function updateProfile() { customBox.hidden = orderForm.profile.value !== 'custom'; }
+orderForm.querySelectorAll('input[name=profile]').forEach(r => r.addEventListener('change', updateProfile));
+
+function printSettings(f) {
+  const p = f.profile.value;
+  if (p === 'custom') {
+    return { infill: f.infill.value ? Number(f.infill.value) : null,
+             layer_height: f.layer.value ? Number(f.layer.value) : null };
+  }
+  if (PROFILES[p]) return { infill: PROFILES[p].infill, layer_height: PROFILES[p].layer };
+  return { infill: null, layer_height: null };   // "Let Nico choose"
+}
+
 // The deadline can't be in the past.
 orderForm.neededBy.min = new Date().toISOString().slice(0, 10);
 
@@ -77,12 +92,7 @@ function renderOrders() {
     else if (o.source_type === 'file') what = el('span', { text: t('file') + ': ' + (o.file_path || '').split('/').pop().replace(/^\d+-/, '') });
     else what = el('span', { text: o.description });
 
-    const opts = [
-      filamentLabel(o.filaments),
-      o.infill !== null ? o.infill + '%' : null,
-      o.layer_height !== null ? o.layer_height + ' mm' : null,
-      '× ' + o.quantity
-    ].filter(Boolean).join(' · ');
+    const opts = [filamentLabel(o.filaments), settingsText(o), '× ' + o.quantity].join(' · ');
 
     const card = el('div', { class: 'order' },
       el('div', { class: 'order-head' }, statusBadge(o.status), el('span', { class: 'muted', text: fmtDate(o.created_at) })),
@@ -159,8 +169,7 @@ orderForm.addEventListener('submit', async e => {
   const row = {
     source_type: source,
     filament_id: chosenFilament(),
-    infill: f.infill.value ? Number(f.infill.value) : null,
-    layer_height: f.layer.value ? Number(f.layer.value) : null,
+    ...printSettings(f),
     quantity: Number(f.quantity.value) || 1,
     notes: f.notes.value.trim() || null,
     use_place: f.usePlace.value || null,
@@ -213,6 +222,7 @@ orderForm.addEventListener('submit', async e => {
   f.reset();
   f.querySelectorAll('[data-src]').forEach(n => { n.hidden = n.dataset.src !== 'makerworld'; });
   updateSizeMode();
+  updateProfile();
   renderFilaments();
   loadOrders();
 });

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3D Prints</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
   <header class="top">
@@ -118,7 +118,27 @@
             <div class="fil-grid" id="fil-grid"></div>
           </fieldset>
 
-          <div class="row">
+          <fieldset class="field">
+            <legend data-i18n="printStyle"></legend>
+            <div class="profile-grid">
+              <label class="pcard"><input type="radio" name="profile" value="auto" checked>
+                <strong data-i18n="prof_auto"></strong><span data-i18n="profd_auto"></span></label>
+              <label class="pcard"><input type="radio" name="profile" value="balanced">
+                <strong data-i18n="prof_balanced"></strong><span data-i18n="profd_balanced"></span></label>
+              <label class="pcard"><input type="radio" name="profile" value="fast">
+                <strong data-i18n="prof_fast"></strong><span data-i18n="profd_fast"></span></label>
+              <label class="pcard"><input type="radio" name="profile" value="quality">
+                <strong data-i18n="prof_quality"></strong><span data-i18n="profd_quality"></span></label>
+              <label class="pcard"><input type="radio" name="profile" value="strong">
+                <strong data-i18n="prof_strong"></strong><span data-i18n="profd_strong"></span></label>
+              <label class="pcard"><input type="radio" name="profile" value="saver">
+                <strong data-i18n="prof_saver"></strong><span data-i18n="profd_saver"></span></label>
+              <label class="pcard"><input type="radio" name="profile" value="custom">
+                <strong data-i18n="prof_custom"></strong><span data-i18n="profd_custom"></span></label>
+            </div>
+          </fieldset>
+
+          <div class="row" id="custom-settings" hidden>
             <label><span data-i18n="infill"></span>
               <select name="infill">
                 <option value="" data-i18n="recommended"></option>
@@ -141,7 +161,10 @@
                 <option value="0.28">0.28 mm</option>
               </select>
             </label>
-            <label><span data-i18n="quantity"></span>
+          </div>
+
+          <div class="row">
+            <label class="qty"><span data-i18n="quantity"></span>
               <input name="quantity" type="number" min="1" max="50" value="1" required>
             </label>
           </div>
@@ -249,10 +272,10 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js"></script>
-  <script src="js/common.js"></script>
-  <script src="js/admin.js"></script>
-  <script src="js/ai.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/common.js?v=2"></script>
+  <script src="js/admin.js?v=2"></script>
+  <script src="js/ai.js?v=2"></script>
+  <script src="js/app.js?v=2"></script>
 </body>
 </html>
