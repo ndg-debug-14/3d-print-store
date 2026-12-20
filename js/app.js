@@ -1,0 +1,166 @@
+// Customer page: place orders and follow their status.
+const appBox = document.getElementById('app');
+const orderForm = document.getElementById('order-form');
+const orderMsg = document.getElementById('order-msg');
+const ordersBox = document.getElementById('orders');
+const filGrid = document.getElementById('fil-grid');
+const MAX_FILE = 50 * 1024 * 1024;
+
+let user = null;
+let filaments = [];
+let orders = [];
+
+// Show only the input that matches the chosen source type.
+orderForm.querySelectorAll('input[name=source]').forEach(r => r.addEventListener('change', () => {
+  orderForm.querySelectorAll('[data-src]').forEach(n => { n.hidden = n.dataset.src !== orderForm.source.value; });
+}));
+
+function chosenFilament() {
+  const r = orderForm.querySelector('input[name=filament]:checked');
+  return r ? r.value : null;
+}
+
+async function loadFilaments() {
+  const { data, error } = await sb.from('filaments')
+    .select('id, name, material, color, color_hex, grams_left, available')
+    .eq('available', true).gt('grams_left', 0).order('material').order('color');
+  filaments = error ? [] : data;
+  renderFilaments();
+}
+
+// Filaments shown as clickable spool cards instead of a dropdown.
+function renderFilaments() {
+  const keep = chosenFilament();
+  filGrid.replaceChildren();
+  if (!filaments.length) { filGrid.append(el('p', { class: 'muted', text: t('noFilaments') })); return; }
+  filaments.forEach((f, i) => {
+    const radio = el('input', { type: 'radio', name: 'filament', value: f.id });
+    radio.checked = keep ? f.id === keep : i === 0;
+    filGrid.append(el('label', { class: 'fil-card' },
+      radio,
+      spool(f.color_hex),
+      el('span', { class: 'fil-text' },
+        el('strong', { text: f.color }),
+        el('span', { class: 'muted', text: f.material + ' · ' + f.name }))));
+  });
+}
+
+async function loadOrders() {
+  const { data, error } = await sb.from('orders')
+    .select('*, filaments(name, material, color, color_hex)')
+    .order('created_at', { ascending: false });
+  orders = error ? [] : data;
+  renderOrders();
+}
+
+function renderOrders() {
+  ordersBox.replaceChildren();
+  if (!orders.length) { ordersBox.append(el('p', { class: 'muted', text: t('noOrders') })); return; }
+  for (const o of orders) {
+    let what;
+    if (o.source_type === 'makerworld') what = el('a', { href: safeUrl(o.makerworld_url), target: '_blank', rel: 'noopener', text: t('link') });
+    else if (o.source_type === 'file') what = el('span', { text: t('file') + ': ' + (o.file_path || '').split('/').pop().replace(/^\d+-/, '') });
+    else what = el('span', { text: o.description });
+
+    const opts = [
+      filamentLabel(o.filaments),
+      o.infill !== null ? o.infill + '%' : null,
+      o.layer_height !== null ? o.layer_height + ' mm' : null,
+      '× ' + o.quantity
+    ].filter(Boolean).join(' · ');
+
+    const card = el('div', { class: 'order' },
+      el('div', { class: 'order-head' }, statusBadge(o.status), el('span', { class: 'muted', text: fmtDate(o.created_at) })),
+      progress(o.status),
+      el('div', {}, what),
+      el('div', { class: 'muted with-spool' }, spool(o.filaments && o.filaments.color_hex, true), opts),
+      o.notes ? el('div', { class: 'muted', text: o.notes }) : null,
+      o.price !== null ? el('div', {}, el('strong', { text: t('price') + ': ' + fmtPrice(o.price) }), o.paid ? ' ✓ ' + t('paid') : '') : null,
+      o.admin_note ? el('div', { class: 'note', text: t('message') + ': ' + o.admin_note }) : null,
+      o.price !== null && !o.paid && o.status !== 'cancelled' ? el('div', { class: 'pay', text: cfg.PAYMENT_INFO[lang] }) : null
+    );
+    ordersBox.append(card);
+  }
+}
+
+// Only allow http(s) links, so a "javascript:" link can never be stored and clicked.
+function safeUrl(u) {
+  return /^https?:\/\//i.test(u || '') ? u : '#';
+}
+
+orderForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = orderForm;
+  const source = f.source.value;
+  const row = {
+    source_type: source,
+    filament_id: chosenFilament(),
+    infill: f.infill.value ? Number(f.infill.value) : null,
+    layer_height: f.layer.value ? Number(f.layer.value) : null,
+    quantity: Number(f.quantity.value) || 1,
+    notes: f.notes.value.trim() || null
+  };
+
+  if (!row.filament_id) return showMsg(orderMsg, t('errFilament'), 'err');
+
+  let file = null;
+  if (source === 'makerworld') {
+    const url = f.url.value.trim();
+    if (!/^https:\/\/(www\.)?makerworld\.com\//i.test(url)) return showMsg(orderMsg, t('errUrl'), 'err');
+    row.makerworld_url = url;
+  } else if (source === 'file') {
+    file = f.file.files[0];
+    if (!file || !/\.(3mf|stl)$/i.test(file.name) || file.size > MAX_FILE) return showMsg(orderMsg, t('errFile'), 'err');
+  } else {
+    const d = f.description.value.trim();
+    if (!d) return showMsg(orderMsg, t('errDesc'), 'err');
+    row.description = d;
+  }
+
+  const btn = f.querySelector('button[type=submit]');
+  btn.disabled = true;
+  showMsg(orderMsg, t('sending'));
+
+  if (file) {
+    // Files go in a folder named after the user id; the storage rules require this.
+    const path = `${user.id}/${Date.now()}-${file.name.replace(/[^\w.\-]/g, '_')}`;
+    const up = await sb.storage.from('models').upload(path, file, { contentType: 'application/octet-stream' });
+    if (up.error) { btn.disabled = false; return showMsg(orderMsg, up.error.message, 'err'); }
+    row.file_path = path;
+  }
+
+  const { error } = await sb.from('orders').insert(row);
+  btn.disabled = false;
+  if (error) return showMsg(orderMsg, error.message, 'err');
+
+  showMsg(orderMsg, t('sent'), 'ok');
+  f.reset();
+  f.querySelectorAll('[data-src]').forEach(n => { n.hidden = n.dataset.src !== 'makerworld'; });
+  renderFilaments();
+  loadOrders();
+});
+
+window.onLangChange = () => { renderFilaments(); renderOrders(); window.Admin.rerender(); };
+
+// After login, admins get the admin view; everyone else gets the shop.
+setupAuth({
+  allowSignup: true,
+  onIn: async u => {
+    user = u;
+    const { data, error } = await sb.from('profiles').select('is_admin').eq('id', u.id).maybeSingle();
+    if (error) console.error('Admin check failed:', error.message);
+    if (data && data.is_admin) {
+      await window.Admin.start();
+    } else {
+      appBox.hidden = false;
+      await Promise.all([loadFilaments(), loadOrders()]);
+    }
+  },
+  onOut: () => {
+    user = null;
+    appBox.hidden = true;
+    orders = [];
+    ordersBox.replaceChildren();
+    window.Admin.stop();
+  }
+});
