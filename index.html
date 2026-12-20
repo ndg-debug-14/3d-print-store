@@ -52,6 +52,10 @@
     </section>
 
     <div id="app" hidden>
+      <div class="banner" id="admin-banner" hidden>
+        <span data-i18n="viewingAsCustomer"></span>
+        <button type="button" class="primary" id="back-admin" data-i18n="backToAdmin"></button>
+      </div>
       <section class="card">
         <h2 data-i18n="newOrder"></h2>
 
@@ -157,9 +161,12 @@
     <!-- Admin view: only shown when the logged-in account has is_admin = true -->
     <div id="admin-app" hidden>
       <div class="stats" id="admin-stats"></div>
-      <div class="tabs">
-        <button type="button" class="tab active" data-view="orders" data-i18n="orders"></button>
-        <button type="button" class="tab" data-view="filaments" data-i18n="filaments"></button>
+      <div class="admin-bar">
+        <div class="tabs">
+          <button type="button" class="tab active" data-view="orders" data-i18n="orders"></button>
+          <button type="button" class="tab" data-view="filaments" data-i18n="filaments"></button>
+        </div>
+        <button type="button" class="ghost" id="as-customer" data-i18n="viewAsCustomer"></button>
       </div>
 
       <section id="view-orders" class="card">

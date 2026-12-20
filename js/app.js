@@ -49,6 +49,8 @@ function renderFilaments() {
 async function loadOrders() {
   const { data, error } = await sb.from('orders')
     .select('*, filaments(name, material, color, color_hex)')
+    // Only your own orders (admins can read everyone's, so filter explicitly).
+    .eq('user_id', user.id)
     .order('created_at', { ascending: false });
   orders = error ? [] : data;
   renderOrders();
@@ -191,6 +193,27 @@ orderForm.addEventListener('submit', async e => {
 
 window.onLangChange = () => { renderFilaments(); renderOrders(); window.Admin.rerender(); };
 
+const adminBanner = document.getElementById('admin-banner');
+
+async function showShop() {
+  appBox.hidden = false;
+  await Promise.all([loadFilaments(), loadOrders()]);
+}
+
+// Admins can switch to the customer view to test ordering, then switch back.
+document.getElementById('as-customer').addEventListener('click', async () => {
+  window.Admin.stop();
+  adminBanner.hidden = false;
+  window.scrollTo(0, 0);
+  await showShop();
+});
+document.getElementById('back-admin').addEventListener('click', async () => {
+  appBox.hidden = true;
+  adminBanner.hidden = true;
+  window.scrollTo(0, 0);
+  await window.Admin.start();
+});
+
 // After login, admins get the admin view; everyone else gets the shop.
 setupAuth({
   allowSignup: true,
@@ -201,13 +224,13 @@ setupAuth({
     if (data && data.is_admin) {
       await window.Admin.start();
     } else {
-      appBox.hidden = false;
-      await Promise.all([loadFilaments(), loadOrders()]);
+      await showShop();
     }
   },
   onOut: () => {
     user = null;
     appBox.hidden = true;
+    adminBanner.hidden = true;
     orders = [];
     ordersBox.replaceChildren();
     window.Admin.stop();

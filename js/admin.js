@@ -20,6 +20,10 @@ function renderStats() {
   const unpaid = orders
     .filter(o => !o.paid && o.price !== null && !['new', 'quoted', 'countered', 'cancelled'].includes(o.status))
     .reduce((sum, o) => sum + Number(o.price), 0);
+  // Lifetime earned: everything you have marked as paid (cancelled orders excluded).
+  const earned = orders
+    .filter(o => o.paid && o.price !== null && o.status !== 'cancelled')
+    .reduce((sum, o) => sum + Number(o.price), 0);
   const low = filaments.filter(f => f.grams_left <= f.low_threshold).length;
   const card = (n, key, cls) => el('div', { class: 'stat ' + (cls || '') },
     el('strong', { text: String(n) }), el('span', { text: t(key) }));
@@ -28,6 +32,7 @@ function renderStats() {
     card(toQuote, 'statQuote', toQuote ? 'warn' : ''),
     card(toPrint, 'statAccepted', toPrint ? 'warn' : ''),
     card(fmtPrice(unpaid), 'statUnpaid'),
+    card(fmtPrice(earned), 'statEarned', 'good'),
     card(low, 'statLow', low ? 'bad' : ''));
 }
 

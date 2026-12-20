@@ -270,7 +270,15 @@ fieldset.choice legend { grid-column: 1 / -1; }
 .s-low { background: #7f1d1d; color: #fecaca; margin-left: 6px; }
 
 /* ---------- admin ---------- */
-.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat.good strong { color: var(--accent); }
+.admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.admin-bar .tabs { margin-bottom: 0; }
+.banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 16px; margin-bottom: 18px; border-radius: var(--radius);
+  background: var(--warn-bg); border: 1px solid #f59e0b; color: var(--warn); font-weight: 600;
+}
 .stat {
   padding: 16px; border-radius: var(--radius); border: 1px solid var(--line);
   background: var(--card); display: flex; flex-direction: column; gap: 2px;
