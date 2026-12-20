@@ -161,14 +161,6 @@ function setupAuth({ allowSignup, onIn, onOut }) {
 
   document.querySelectorAll('.lang').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
 
-  // Light/dark switch, remembered in this browser.
-  const themeBtn = document.getElementById('theme-toggle');
-  if (themeBtn) themeBtn.addEventListener('click', () => {
-    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
-  });
-
   document.querySelectorAll('.tab[data-mode]').forEach(tab => {
     if (!allowSignup && tab.dataset.mode === 'signup') { tab.hidden = true; return; }
     tab.addEventListener('click', () => {
