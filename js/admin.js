@@ -154,8 +154,8 @@ function orderCard(o) {
     el('div', { class: 'muted' },
       fil ? spool(fil.color_hex, true) : null,
       [filamentLabel(fil),
-        t('infill') + ': ' + (o.infill !== null ? o.infill + '%' : t('recommended')),
-        t('layer') + ': ' + (o.layer_height !== null ? o.layer_height + ' mm' : t('recommended')),
+        t('infill') + ': ' + (o.infill !== null ? o.infill + '%' : t('yourChoice')),
+        t('layer') + ': ' + (o.layer_height !== null ? o.layer_height + ' mm' : t('yourChoice')),
         t('quantity') + ': ' + o.quantity].join(' · ')),
     o.notes ? el('div', { class: 'desc', text: t('notes') + ': ' + o.notes }) : null,
     el('div', { class: 'row' },
@@ -248,6 +248,30 @@ filAdd.addEventListener('submit', async e => {
   filAdd.reset();
   showMsg(filMsg, t('saved'), 'ok');
   loadFilaments();
+});
+
+// Delete the orders (and uploaded files) placed from your own admin account
+// with "View as customer". Other people's orders are never touched.
+document.getElementById('clear-test').addEventListener('click', async e => {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) return;
+  const mine = orders.filter(o => o.user_id === user.id);
+  if (!mine.length) return alert(t('clearNone'));
+  if (!confirm(t('clearConfirm').replace('{n}', mine.length))) return;
+
+  e.target.disabled = true;
+  // Files live in a folder named after the user id.
+  const { data: files } = await sb.storage.from('models').list(user.id, { limit: 1000 });
+  if (files && files.length) {
+    await sb.storage.from('models').remove(files.map(f => user.id + '/' + f.name));
+  }
+  const { error } = await sb.from('orders').delete().eq('user_id', user.id);
+  e.target.disabled = false;
+  if (error) return alert(error.message);
+  orders = orders.filter(o => o.user_id !== user.id);
+  renderOrders();
+  renderStats();
+  alert(t('clearDone').replace('{n}', mine.length));
 });
 
 return {

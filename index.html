@@ -80,7 +80,10 @@
                 <input name="q" autocomplete="off" data-i18n-ph="aiPh">
                 <button type="submit" class="primary" data-i18n="aiSend"></button>
               </form>
-              <button type="button" class="ghost" id="ai-use" data-i18n="aiUse"></button>
+              <div class="actions">
+                <button type="button" class="ghost" id="ai-use" data-i18n="aiUse"></button>
+                <button type="button" class="ghost" id="ai-search" data-i18n="aiSearch"></button>
+              </div>
             </div>
             <p class="msg" id="ai-msg"></p>
           </div>
@@ -166,7 +169,10 @@
           <button type="button" class="tab active" data-view="orders" data-i18n="orders"></button>
           <button type="button" class="tab" data-view="filaments" data-i18n="filaments"></button>
         </div>
-        <button type="button" class="ghost" id="as-customer" data-i18n="viewAsCustomer"></button>
+        <div class="actions">
+          <button type="button" class="ghost danger" id="clear-test" data-i18n="clearTest"></button>
+          <button type="button" class="ghost" id="as-customer" data-i18n="viewAsCustomer"></button>
+        </div>
       </div>
 
       <section id="view-orders" class="card">

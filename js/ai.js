@@ -34,7 +34,8 @@ Facts:
 - Infill: 10-15% for decoration, 20-30% for normal use, 40% or more for strong parts.
 - Layer height: 0.08-0.12 mm fine detail but slow, 0.20 mm standard, 0.28 mm fast and rougher.
 If you are not sure about something, say so and suggest asking Nico in the order notes.
-Do not talk about prices; Nico sets the price.`;
+Do not talk about prices; Nico sets the price.
+Never write links or URLs; you cannot browse the internet. To find an existing model, tell them to press the "Search MakerWorld" button below the chat.`;
   }
 
   function bubble(role, text) {
@@ -91,6 +92,7 @@ Do not talk about prices; Nico sets the price.`;
     busy = v;
     $('ai-form').querySelector('button').disabled = v;
     $('ai-use').disabled = v;
+    $('ai-search').disabled = v;
   }
 
   async function send(e) {
@@ -139,9 +141,29 @@ Do not talk about prices; Nico sets the price.`;
     setBusy(false);
   }
 
+  // Open MakerWorld's own search with keywords the AI picks from the chat.
+  async function searchMakerWorld() {
+    if (busy || !engine || !history.length) return showMsg($('ai-msg'), t('aiChatFirst'), 'err');
+    // Open the tab right away (inside the click), otherwise browsers block it as a pop-up.
+    const tab = window.open('', '_blank');
+    setBusy(true);
+    let words = '';
+    try {
+      words = await ask([...history.slice(-8), { role: 'user', content:
+        'Give 2 to 4 English search keywords for the object we discussed, to search on MakerWorld. Reply with only the keywords, no punctuation.' }]);
+      words = words.replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 5).join(' ');
+    } catch (err) { /* fall back to the last message below */ }
+    if (!words) words = history.filter(m => m.role === 'user').pop().content.slice(0, 60);
+    const url = 'https://makerworld.com/en/search/models?keyword=' + encodeURIComponent(words);
+    if (tab) { tab.opener = null; tab.location.href = url; } else { window.open(url, '_blank', 'noopener'); }
+    showMsg($('ai-msg'), t('aiSearched').replace('{w}', words), 'ok');
+    setBusy(false);
+  }
+
   $('ai-start').addEventListener('click', start);
   $('ai-form').addEventListener('submit', send);
   $('ai-use').addEventListener('click', useInOrder);
+  $('ai-search').addEventListener('click', searchMakerWorld);
 
   return { setFilaments(list) { stock = list; } };
 })();
