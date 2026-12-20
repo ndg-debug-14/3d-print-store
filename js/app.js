@@ -15,6 +15,18 @@ orderForm.querySelectorAll('input[name=source]').forEach(r => r.addEventListener
   orderForm.querySelectorAll('[data-src]').forEach(n => { n.hidden = n.dataset.src !== orderForm.source.value; });
 }));
 
+// Show the width/depth/height boxes only for "custom size".
+const sizeBox = document.getElementById('size-custom');
+const sizeHint = document.getElementById('size-hint');
+function updateSizeMode() {
+  const custom = orderForm.sizeMode.value === 'custom';
+  sizeBox.hidden = !custom;
+  sizeHint.hidden = !custom;
+}
+orderForm.querySelectorAll('input[name=sizeMode]').forEach(r => r.addEventListener('change', updateSizeMode));
+// The deadline can't be in the past.
+orderForm.neededBy.min = new Date().toISOString().slice(0, 10);
+
 function chosenFilament() {
   const r = orderForm.querySelector('input[name=filament]:checked');
   return r ? r.value : null;
@@ -77,6 +89,7 @@ function renderOrders() {
       progress(o.status),
       el('div', {}, what),
       el('div', { class: 'muted with-spool' }, spool(o.filaments && o.filaments.color_hex, true), opts),
+      el('div', { class: 'muted', text: orderDetails(o) }),
       o.notes ? el('div', { class: 'muted', text: o.notes }) : null,
       o.price !== null ? el('div', {}, el('strong', { text: t('price') + ': ' + fmtPrice(o.price) }), o.paid ? ' ✓ ' + t('paid') : '') : null,
       o.admin_note ? el('div', { class: 'note', text: t('message') + ': ' + o.admin_note }) : null,
@@ -149,10 +162,22 @@ orderForm.addEventListener('submit', async e => {
     infill: f.infill.value ? Number(f.infill.value) : null,
     layer_height: f.layer.value ? Number(f.layer.value) : null,
     quantity: Number(f.quantity.value) || 1,
-    notes: f.notes.value.trim() || null
+    notes: f.notes.value.trim() || null,
+    use_place: f.usePlace.value || null,
+    strength: f.strength.value || null,
+    needed_by: f.neededBy.value || null
   };
 
   if (!row.filament_id) return showMsg(orderMsg, t('errFilament'), 'err');
+
+  if (f.sizeMode.value === 'custom') {
+    const cm = v => (v.value === '' ? null : Number(v.value));
+    row.width_cm = cm(f.width);
+    row.depth_cm = cm(f.depth);
+    row.height_cm = cm(f.height);
+    const set = [row.width_cm, row.depth_cm, row.height_cm].filter(v => v !== null);
+    if (!set.length || set.some(v => !(v >= 0.5 && v <= 100))) return showMsg(orderMsg, t('errSize'), 'err');
+  }
 
   let file = null;
   if (source === 'makerworld') {
@@ -187,6 +212,7 @@ orderForm.addEventListener('submit', async e => {
   showMsg(orderMsg, t('sent'), 'ok');
   f.reset();
   f.querySelectorAll('[data-src]').forEach(n => { n.hidden = n.dataset.src !== 'makerworld'; });
+  updateSizeMode();
   renderFilaments();
   loadOrders();
 });

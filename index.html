@@ -146,6 +146,44 @@
             </label>
           </div>
 
+          <fieldset class="field">
+            <legend data-i18n="size"></legend>
+            <div class="row">
+              <label class="check"><input type="radio" name="sizeMode" value="original" checked> <span data-i18n="sizeOriginal"></span></label>
+              <label class="check"><input type="radio" name="sizeMode" value="custom"> <span data-i18n="sizeCustom"></span></label>
+            </div>
+            <div class="row size-row" id="size-custom" hidden>
+              <label><span data-i18n="width"></span><input name="width" type="number" min="0.5" max="100" step="0.5" placeholder="cm"></label>
+              <label><span data-i18n="depth"></span><input name="depth" type="number" min="0.5" max="100" step="0.5" placeholder="cm"></label>
+              <label><span data-i18n="height"></span><input name="height" type="number" min="0.5" max="100" step="0.5" placeholder="cm"></label>
+            </div>
+            <p class="muted small" id="size-hint" hidden data-i18n="sizeHint"></p>
+          </fieldset>
+
+          <div class="row">
+            <label><span data-i18n="usePlace"></span>
+              <select name="usePlace">
+                <option value="" data-i18n="notSure"></option>
+                <option value="indoor" data-i18n="use_indoor"></option>
+                <option value="outdoor" data-i18n="use_outdoor"></option>
+                <option value="car" data-i18n="use_car"></option>
+                <option value="kitchen" data-i18n="use_kitchen"></option>
+                <option value="bathroom" data-i18n="use_bathroom"></option>
+              </select>
+            </label>
+            <label><span data-i18n="strength"></span>
+              <select name="strength">
+                <option value="" data-i18n="notSure"></option>
+                <option value="decorative" data-i18n="str_decorative"></option>
+                <option value="everyday" data-i18n="str_everyday"></option>
+                <option value="strong" data-i18n="str_strong"></option>
+              </select>
+            </label>
+            <label><span data-i18n="neededBy"></span>
+              <input name="neededBy" type="date">
+            </label>
+          </div>
+
           <label><span data-i18n="notes"></span>
             <textarea name="notes" rows="3" data-i18n-ph="notesPh"></textarea>
           </label>

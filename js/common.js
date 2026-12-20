@@ -18,6 +18,16 @@ const STR = {
     descLabel: 'Describe lo que quieres (tamaño, forma, para qué es…)',
     filament: 'Filamento', infill: 'Relleno', layer: 'Altura de capa', quantity: 'Cantidad',
     recommended: 'Que elija Nico', yourChoice: 'Eliges tú', notes: 'Notas',
+    size: 'Tamaño', sizeOriginal: 'Tamaño original (como está diseñado)', sizeCustom: 'Tamaño personalizado',
+    width: 'Ancho (cm)', depth: 'Fondo (cm)', height: 'Alto (cm)',
+    sizeHint: 'Rellena al menos uno. Deja los demás vacíos para mantener las proporciones.',
+    errSize: 'Pon al menos una medida entre 0,5 y 100 cm.',
+    usePlace: '¿Dónde se va a usar?', strength: '¿Qué resistencia necesita?', neededBy: 'Lo necesito para (opcional)',
+    notSure: 'No lo sé', use_indoor: 'Dentro de casa', use_outdoor: 'Exterior (sol, lluvia)', use_car: 'En el coche',
+    use_kitchen: 'Cocina', use_bathroom: 'Baño / con agua',
+    str_decorative: 'Solo decoración', str_everyday: 'Uso diario', str_strong: 'Resistente / aguanta peso',
+    sizeLabel: 'Tamaño', originalSize: 'tamaño original', useLabel: 'Uso', strengthLabel: 'Resistencia', neededLabel: 'Para el',
+    soon: 'pronto',
     aiSearch: 'Buscar en MakerWorld', aiSearched: 'Buscando "{w}" en MakerWorld en una pestaña nueva. Copia el enlace del modelo que te guste en el pedido.',
     clearTest: 'Borrar mis pedidos de prueba', clearNone: 'No tienes pedidos de prueba.',
     clearConfirm: '¿Borrar tus {n} pedido(s) de prueba y sus archivos? Los pedidos de la familia no se tocan.',
@@ -72,6 +82,16 @@ const STR = {
     descLabel: 'Describe what you want (size, shape, what it is for…)',
     filament: 'Filament', infill: 'Infill', layer: 'Layer height', quantity: 'Quantity',
     recommended: 'Let Nico choose', yourChoice: 'Your choice', notes: 'Notes',
+    size: 'Size', sizeOriginal: 'Original size (as designed)', sizeCustom: 'Custom size',
+    width: 'Width (cm)', depth: 'Depth (cm)', height: 'Height (cm)',
+    sizeHint: 'Fill in at least one. Leave the others empty to keep the proportions.',
+    errSize: 'Enter at least one size between 0.5 and 100 cm.',
+    usePlace: 'Where will it be used?', strength: 'How strong must it be?', neededBy: 'Needed by (optional)',
+    notSure: 'Not sure', use_indoor: 'Indoors', use_outdoor: 'Outdoors (sun, rain)', use_car: 'In a car',
+    use_kitchen: 'Kitchen', use_bathroom: 'Bathroom / wet',
+    str_decorative: 'Decoration only', str_everyday: 'Everyday use', str_strong: 'Strong / holds weight',
+    sizeLabel: 'Size', originalSize: 'original size', useLabel: 'Use', strengthLabel: 'Strength', neededLabel: 'Needed by',
+    soon: 'soon',
     aiSearch: 'Search MakerWorld', aiSearched: 'Searching MakerWorld for "{w}" in a new tab. Copy the link of a model you like into the order.',
     clearTest: 'Clear my test orders', clearNone: 'You have no test orders.',
     clearConfirm: 'Delete your {n} test order(s) and their files? Family orders are not touched.',
@@ -170,6 +190,24 @@ function fmtPrice(p) {
 function filamentLabel(f) {
   if (!f) return '—';
   return `${f.material} ${f.color} (${f.name})`;
+}
+
+// One line with size, use, strength and deadline (only the parts that are set).
+function orderDetails(o) {
+  const dims = [o.width_cm, o.depth_cm, o.height_cm];
+  const size = dims.some(v => v !== null && v !== undefined)
+    ? dims.map(v => (v === null || v === undefined ? '?' : Number(v))).join(' × ') + ' cm'
+    : t('originalSize');
+  const parts = [t('sizeLabel') + ': ' + size];
+  if (o.use_place) parts.push(t('useLabel') + ': ' + t('use_' + o.use_place));
+  if (o.strength) parts.push(t('strengthLabel') + ': ' + t('str_' + o.strength));
+  if (o.needed_by) {
+    const d = new Date(o.needed_by + 'T00:00:00');
+    const days = Math.ceil((d - new Date()) / 86400000);
+    parts.push(t('neededLabel') + ': ' + d.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-GB', { dateStyle: 'medium' })
+      + (days <= 7 && !['shipped', 'cancelled'].includes(o.status) ? ' ⚠ ' + t('soon') : ''));
+  }
+  return parts.join(' · ');
 }
 
 function statusBadge(s) {

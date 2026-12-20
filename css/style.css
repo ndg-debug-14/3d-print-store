@@ -238,6 +238,10 @@ fieldset.choice legend { grid-column: 1 / -1; }
 .ai-input { display: flex; gap: 8px; }
 .ai-input input { flex: 1; }
 
+.details { font-size: .9rem; font-weight: 600; }
+.size-row { margin-top: 8px; }
+fieldset.field .row label.check { margin-top: 0; flex: 0 1 auto; }
+
 .counter { display: grid; gap: 6px; }
 .quote > .msg:empty { display: none; }
 .counter input { width: 110px !important; }

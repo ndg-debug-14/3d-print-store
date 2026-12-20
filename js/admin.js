@@ -157,6 +157,7 @@ function orderCard(o) {
         t('infill') + ': ' + (o.infill !== null ? o.infill + '%' : t('yourChoice')),
         t('layer') + ': ' + (o.layer_height !== null ? o.layer_height + ' mm' : t('yourChoice')),
         t('quantity') + ': ' + o.quantity].join(' · ')),
+    el('div', { class: 'details', text: orderDetails(o) }),
     o.notes ? el('div', { class: 'desc', text: t('notes') + ': ' + o.notes }) : null,
     el('div', { class: 'row' },
       el('label', {}, el('span', { text: 'Status' }), status),
