@@ -77,10 +77,58 @@ function renderOrders() {
       o.notes ? el('div', { class: 'muted', text: o.notes }) : null,
       o.price !== null ? el('div', {}, el('strong', { text: t('price') + ': ' + fmtPrice(o.price) }), o.paid ? ' ✓ ' + t('paid') : '') : null,
       o.admin_note ? el('div', { class: 'note', text: t('message') + ': ' + o.admin_note }) : null,
-      o.price !== null && !o.paid && o.status !== 'cancelled' ? el('div', { class: 'pay', text: cfg.PAYMENT_INFO[lang] }) : null
+      o.status === 'quoted' ? quoteBox(o) : null,
+      o.status === 'countered'
+        ? el('div', { class: 'quote', text: t('waitingCounter').replace('{p}', fmtPrice(o.counter_price)) }) : null,
+      o.price !== null && !o.paid && !['new', 'quoted', 'countered', 'cancelled'].includes(o.status)
+        ? el('div', { class: 'pay', text: t('toPay') + ': ' + fmtPrice(o.price) + '. ' + cfg.PAYMENT_INFO[lang] }) : null
     );
     ordersBox.append(card);
   }
+}
+
+// Accept / decline buttons for an order that has a price and waits for an answer.
+function quoteBox(o) {
+  const msg = el('span', { class: 'msg' });
+  const answer = async accept => {
+    if (!accept && !confirm(t('confirmDecline'))) return;
+    box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const { error } = await sb.rpc('respond_to_quote', { order_id: o.id, accept });
+    if (error) {
+      box.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      return showMsg(msg, error.message, 'err');
+    }
+    loadOrders();
+  };
+  // Suggest a price within 2 EUR of the quote (the database checks this too).
+  const min = Math.max(0, Number(o.price) - 2);
+  const max = Number(o.price) + 2;
+  const amount = el('input', { type: 'number', min: min.toFixed(2), max: max.toFixed(2), step: '0.5', value: Number(o.price).toFixed(2) });
+  const suggest = async () => {
+    const v = Math.round(Number(amount.value) * 100) / 100;
+    if (!(v >= min && v <= max) || v === Number(o.price)) {
+      return showMsg(msg, t('suggestRange') + ' ' + fmtPrice(min) + ' – ' + fmtPrice(max), 'err');
+    }
+    box.querySelectorAll('button').forEach(b => { b.disabled = true; });
+    const { error } = await sb.rpc('counter_quote', { order_id: o.id, amount: v });
+    if (error) {
+      box.querySelectorAll('button').forEach(b => { b.disabled = false; });
+      return showMsg(msg, error.message, 'err');
+    }
+    loadOrders();
+  };
+
+  const box = el('div', { class: 'quote' },
+    el('div', {}, el('strong', { text: t('quoteQuestion') }), ' ', cfg.PAYMENT_INFO[lang]),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', class: 'primary', text: t('accept'), onclick: () => answer(true) }),
+      el('button', { type: 'button', class: 'ghost', text: t('decline'), onclick: () => answer(false) })),
+    el('div', { class: 'counter' },
+      el('span', { class: 'muted', text: t('orSuggest') + ' (' + fmtPrice(min) + ' – ' + fmtPrice(max) + ')' }),
+      el('div', { class: 'actions' }, amount,
+        el('button', { type: 'button', class: 'ghost', text: t('suggest'), onclick: suggest }))),
+    msg);
+  return box;
 }
 
 // Only allow http(s) links, so a "javascript:" link can never be stored and clicked.

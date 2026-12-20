@@ -219,6 +219,12 @@ fieldset.choice legend { grid-column: 1 / -1; }
 .note { background: rgba(34, 197, 94, .07); border-left: 3px solid var(--accent); padding: 8px 12px; border-radius: 6px; white-space: pre-wrap; }
 .pay { font-size: .9rem; color: var(--warn); background: var(--warn-bg); padding: 8px 12px; border-radius: 6px; }
 .actions { display: flex; align-items: center; gap: 10px; }
+.counter { display: grid; gap: 6px; }
+.quote > .msg:empty { display: none; }
+.counter input { width: 110px !important; }
+.s-countered { background: #fde68a; color: #78350f; }
+.s-accepted { background: #bbf7d0; color: #14532d; }
+.quote { display: grid; gap: 10px; padding: 12px; border-radius: 10px; border: 1px solid var(--accent); background: rgba(22, 163, 74, .06); }
 .actions .msg { margin: 0; }
 
 /* Progress tracker */
@@ -245,7 +251,7 @@ fieldset.choice legend { grid-column: 1 / -1; }
 .s-low { background: #7f1d1d; color: #fecaca; margin-left: 6px; }
 
 /* ---------- admin ---------- */
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
 .stat {
   padding: 16px; border-radius: var(--radius); border: 1px solid var(--line);
   background: var(--card); display: flex; flex-direction: column; gap: 2px;

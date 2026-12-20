@@ -25,9 +25,15 @@ const STR = {
     errDesc: 'Escribe una descripción.', errFilament: 'Elige un filamento.',
     noFilaments: 'No hay filamentos disponibles ahora mismo.',
     price: 'Precio', paid: 'Pagado', message: 'Mensaje', file: 'Archivo', link: 'Enlace',
-    status_new: 'Nuevo', status_quoted: 'Presupuestado', status_paid: 'Pagado',
-    status_printing: 'Imprimiendo', status_done: 'Terminado', status_shipped: 'Enviado',
+    status_new: 'Nuevo', status_quoted: 'Presupuestado', status_accepted: 'Aceptado', status_paid: 'Pagado',
+    status_printing: 'Imprimiendo', status_done: 'Listo', status_shipped: 'Entregado',
     status_cancelled: 'Cancelado',
+    quoteQuestion: '¿Aceptas este precio?', accept: 'Aceptar', decline: 'Rechazar',
+    status_countered: 'Contraoferta', orSuggest: 'O propón otro precio', suggest: 'Proponer precio',
+    suggestRange: 'Elige un precio distinto entre', waitingCounter: 'Propusiste {p}. Esperando respuesta.',
+    counterOffer: 'Contraoferta del cliente', acceptCounter: 'Aceptar contraoferta',
+    confirmDecline: '¿Rechazar este precio? El pedido se cancelará.', toPay: 'A pagar en persona',
+    statAccepted: 'Por imprimir', statUnpaid: 'Sin cobrar',
     // admin
     adminTitle: 'Panel de admin', noAccess: 'Esta cuenta no es de administrador.',
     orders: 'Pedidos', filaments: 'Filamentos', all: 'Todos', save: 'Guardar', saved: 'Guardado',
@@ -58,9 +64,15 @@ const STR = {
     errDesc: 'Write a description.', errFilament: 'Choose a filament.',
     noFilaments: 'No filaments available right now.',
     price: 'Price', paid: 'Paid', message: 'Message', file: 'File', link: 'Link',
-    status_new: 'New', status_quoted: 'Quoted', status_paid: 'Paid',
-    status_printing: 'Printing', status_done: 'Done', status_shipped: 'Shipped',
+    status_new: 'New', status_quoted: 'Quoted', status_accepted: 'Accepted', status_paid: 'Paid',
+    status_printing: 'Printing', status_done: 'Ready', status_shipped: 'Delivered',
     status_cancelled: 'Cancelled',
+    quoteQuestion: 'Do you accept this price?', accept: 'Accept', decline: 'Decline',
+    status_countered: 'Counter offer', orSuggest: 'Or suggest another price', suggest: 'Suggest price',
+    suggestRange: 'Choose a different price between', waitingCounter: 'You suggested {p}. Waiting for an answer.',
+    counterOffer: 'Customer suggests', acceptCounter: 'Accept counter offer',
+    confirmDecline: 'Decline this price? The order will be cancelled.', toPay: 'To pay in person',
+    statAccepted: 'To print', statUnpaid: 'Unpaid',
     adminTitle: 'Admin panel', noAccess: 'This account is not an admin.',
     orders: 'Orders', filaments: 'Filaments', all: 'All', save: 'Save', saved: 'Saved',
     download: 'Download', customer: 'Customer', adminNote: 'Message to customer', delete: 'Delete',
@@ -70,7 +82,8 @@ const STR = {
   }
 };
 
-const STATUSES = ['new', 'quoted', 'paid', 'printing', 'done', 'shipped', 'cancelled'];
+// "paid" is tracked with the separate Paid tick box, not as a status.
+const STATUSES = ['new', 'quoted', 'countered', 'accepted', 'printing', 'done', 'shipped', 'cancelled'];
 
 let lang = localStorage.getItem('lang') || (navigator.language.startsWith('es') ? 'es' : 'en');
 
@@ -141,10 +154,10 @@ function spool(hex, small) {
 }
 
 // Progress tracker: new -> quoted -> paid -> printing -> done -> shipped.
-const STEPS = ['new', 'quoted', 'paid', 'printing', 'done', 'shipped'];
+const STEPS = ['new', 'quoted', 'accepted', 'printing', 'done', 'shipped'];
 function progress(status) {
   if (status === 'cancelled') return null;
-  const at = STEPS.indexOf(status);
+  const at = STEPS.indexOf(status === 'countered' ? 'quoted' : status);
   return el('ol', { class: 'steps' }, STEPS.map((s, i) =>
     el('li', { class: i < at ? 'done' : i === at ? 'now' : '' }, el('span', { text: t('status_' + s) }))));
 }

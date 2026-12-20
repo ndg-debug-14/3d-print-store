@@ -14,15 +14,20 @@ const statsBox = document.getElementById('admin-stats');
 // Summary cards at the top of the admin view.
 function renderStats() {
   const open = orders.filter(o => !['shipped', 'cancelled'].includes(o.status)).length;
-  const toQuote = orders.filter(o => o.status === 'new').length;
-  const printing = orders.filter(o => o.status === 'printing').length;
+  const toQuote = orders.filter(o => o.status === 'new' || o.status === 'countered').length;
+  const toPrint = orders.filter(o => o.status === 'accepted').length;
+  // Money owed: orders the customer accepted (or later) that are not paid yet.
+  const unpaid = orders
+    .filter(o => !o.paid && o.price !== null && !['new', 'quoted', 'countered', 'cancelled'].includes(o.status))
+    .reduce((sum, o) => sum + Number(o.price), 0);
   const low = filaments.filter(f => f.grams_left <= f.low_threshold).length;
   const card = (n, key, cls) => el('div', { class: 'stat ' + (cls || '') },
     el('strong', { text: String(n) }), el('span', { text: t(key) }));
   statsBox.replaceChildren(
     card(open, 'statOpen'),
     card(toQuote, 'statQuote', toQuote ? 'warn' : ''),
-    card(printing, 'statPrinting'),
+    card(toPrint, 'statAccepted', toPrint ? 'warn' : ''),
+    card(fmtPrice(unpaid), 'statUnpaid'),
     card(low, 'statLow', low ? 'bad' : ''));
 }
 
@@ -97,10 +102,14 @@ function orderCard(o) {
       paid: paid.checked,
       admin_note: note.value.trim() || null
     };
-    // Ticking "paid" moves a new/quoted order to "paid" automatically.
-    if (upd.paid && ['new', 'quoted'].includes(upd.status)) upd.status = 'paid';
-    // Setting a price on a new order moves it to "quoted".
+    // Setting a price on a new order moves it to "quoted", so the customer
+    // gets Accept / Decline buttons.
     if (upd.price !== null && upd.status === 'new') upd.status = 'quoted';
+    // Answering a counter offer with a new price sends it back to the customer.
+    if (o.status === 'countered' && upd.status === 'countered' && upd.price !== Number(o.price)) {
+      upd.status = 'quoted';
+      upd.counter_price = null;
+    }
     const { error } = await sb.from('orders').update(upd).eq('id', o.id);
     save.disabled = false;
     if (error) return showMsg(msg, error.message, 'err');
@@ -118,8 +127,24 @@ function orderCard(o) {
     el('span', { class: 'muted', text: p.email || '' }),
     el('span', { class: 'muted', text: fmtDate(o.created_at) }));
 
+  // Customer suggested a different price: one click accepts it.
+  const counterBox = o.status === 'countered' ? el('div', { class: 'quote' },
+    el('div', {}, el('strong', { text: t('counterOffer') + ': ' + fmtPrice(o.counter_price) }),
+      el('span', { class: 'muted', text: '  (' + t('price') + ': ' + fmtPrice(o.price) + ')' })),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', class: 'primary', text: t('acceptCounter'), onclick: async e => {
+        e.target.disabled = true;
+        const upd = { price: o.counter_price, status: 'accepted', counter_price: null };
+        const { error } = await sb.from('orders').update(upd).eq('id', o.id);
+        if (error) { e.target.disabled = false; return alert(error.message); }
+        Object.assign(o, upd);
+        renderOrders();
+        renderStats();
+      } }))) : null;
+
   return el('div', { class: 'order' },
     head,
+    counterBox,
     what,
     el('div', { class: 'muted' },
       fil ? spool(fil.color_hex, true) : null,
