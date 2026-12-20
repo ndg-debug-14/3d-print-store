@@ -25,6 +25,7 @@ async function loadFilaments() {
     .select('id, name, material, color, color_hex, grams_left, available')
     .eq('available', true).gt('grams_left', 0).order('material').order('color');
   filaments = error ? [] : data;
+  window.AIHelper.setFilaments(filaments);
   renderFilaments();
 }
 
