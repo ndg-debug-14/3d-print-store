@@ -28,6 +28,18 @@ const STR = {
     str_decorative: 'Solo decoración', str_everyday: 'Uso diario', str_strong: 'Resistente / aguanta peso',
     sizeLabel: 'Tamaño', originalSize: 'tamaño original', useLabel: 'Uso', strengthLabel: 'Resistencia', neededLabel: 'Para el',
     soon: 'pronto', printStyle: 'Tipo de impresión', settings: 'Ajustes',
+    colorMode: 'Colores', single: 'Un color', multi: 'Varios colores',
+    multiHint: 'Elige 2 o más filamentos.', colorNotes: '¿Qué color va en cada parte? (obligatorio)',
+    colorNotesPh: 'Ej.: el cuerpo en blanco, las letras de arriba en rojo, la base en negro',
+    errMulti: 'Elige al menos 2 filamentos para una impresión de varios colores.',
+    errColorNotes: 'Escribe qué color va en cada parte.', colorsLabel: 'Colores',
+    preview3d: 'Ver en 3D', loading3d: 'Cargando vista 3D…', modelSize: 'Tamaño del modelo',
+    previewFailed: 'No hay vista previa de este archivo (se puede imprimir igual).',
+    photo: 'Foto', photoCaption: 'Tu impresión terminada', uploadPhoto: 'Subir foto',
+    photoDone: 'Foto subida.', calc: 'Calculadora de precio', gramsFor: 'Gramos',
+    hours: 'Tiempo de impresión (horas)', suggested: 'Precio sugerido', usePrice: 'Usar este precio',
+    stockPending: 'El filamento se resta del stock al guardar como Listo o Entregado.',
+    stockDone: '✓ Filamento restado del stock.', stockNoGrams: 'Pon los gramos para actualizar el stock automáticamente.',
     prof_auto: 'Que elija Nico', profd_auto: 'Lo mejor si no estás seguro',
     prof_balanced: 'Equilibrado', profd_balanced: 'Va bien para casi todo',
     prof_fast: 'Rápido', profd_fast: 'Listo antes, acabado más basto',
@@ -99,6 +111,18 @@ const STR = {
     str_decorative: 'Decoration only', str_everyday: 'Everyday use', str_strong: 'Strong / holds weight',
     sizeLabel: 'Size', originalSize: 'original size', useLabel: 'Use', strengthLabel: 'Strength', neededLabel: 'Needed by',
     soon: 'soon', printStyle: 'Print style', settings: 'Settings',
+    colorMode: 'Colours', single: 'Single colour', multi: 'Multi-colour',
+    multiHint: 'Pick 2 or more filaments.', colorNotes: 'Which colour goes where? (required)',
+    colorNotesPh: 'E.g. body in white, the letters on top in red, the base in black',
+    errMulti: 'Pick at least 2 filaments for a multi-colour print.',
+    errColorNotes: 'Write which colour goes where.', colorsLabel: 'Colours',
+    preview3d: 'Preview in 3D', loading3d: 'Loading 3D preview…', modelSize: 'Model size',
+    previewFailed: 'No preview for this file (it can still be printed).',
+    photo: 'Photo', photoCaption: 'Your finished print', uploadPhoto: 'Upload photo',
+    photoDone: 'Photo uploaded.', calc: 'Price calculator', gramsFor: 'Grams',
+    hours: 'Print time (hours)', suggested: 'Suggested price', usePrice: 'Use this price',
+    stockPending: 'Filament is subtracted from stock when you save as Ready or Delivered.',
+    stockDone: '✓ Filament subtracted from stock.', stockNoGrams: 'Enter the grams to update the stock automatically.',
     prof_auto: 'Let Nico choose', profd_auto: 'Best if you are not sure',
     prof_balanced: 'Good all-rounder', profd_balanced: 'Works well for most things',
     prof_fast: 'Quick print', profd_fast: 'Ready sooner, rougher surface',
@@ -241,6 +265,56 @@ function orderDetails(o) {
       + (days <= 7 && !['shipped', 'cancelled'].includes(o.status) ? ' ⚠ ' + t('soon') : ''));
   }
   return parts.join(' · ');
+}
+
+// All filaments of an order (multi-colour orders have several).
+function orderFilaments(o, all) {
+  const ids = o.filament_ids && o.filament_ids.length ? o.filament_ids : [o.filament_id].filter(Boolean);
+  return ids.map(id => all.find(f => f.id === id) || (o.filaments && o.filament_id === id ? { id, ...o.filaments } : null))
+    .filter(Boolean);
+}
+
+// Spools + names, e.g. "PLA Red (Bambu Lab) + PLA White (Sunlu)".
+function filamentsLine(o, all) {
+  const list = orderFilaments(o, all);
+  if (!list.length) return [el('span', { text: '—' })];
+  return [...list.map(f => spool(f.color_hex, true)), el('span', { text: list.map(filamentLabel).join(' + ') })];
+}
+
+function fmtDims(s) {
+  return [s.w, s.d, s.h].map(v => Math.round(v)).join(' × ') + ' mm';
+}
+
+// Button that loads a 3D preview of a stored STL/3MF file only when clicked.
+function previewButton(path) {
+  if (!/\.(stl|3mf)$/i.test(path || '')) return null;
+  const box = el('div', { class: 'preview' });
+  box.hidden = true;
+  const btn = el('button', { type: 'button', class: 'ghost', text: '🧊 ' + t('preview3d'), onclick: async () => {
+    btn.disabled = true;
+    box.hidden = false;
+    box.textContent = t('loading3d');
+    try {
+      const { data, error } = await sb.storage.from('models').createSignedUrl(path, 600);
+      if (error) throw error;
+      const buf = await (await fetch(data.signedUrl)).arrayBuffer();
+      const s = await window.Viewer.show(box, buf, path);
+      box.after(el('div', { class: 'muted', text: t('modelSize') + ': ' + fmtDims(s) }));
+      btn.remove();
+    } catch (e) {
+      box.textContent = t('previewFailed');
+      btn.disabled = false;
+    }
+  } });
+  return el('div', { class: 'preview-wrap' }, btn, box);
+}
+
+// Photo of the finished print, loaded through a temporary signed link.
+function photoView(path) {
+  if (!path) return null;
+  const img = el('img', { class: 'photo', alt: t('photo') });
+  sb.storage.from('models').createSignedUrl(path, 3600).then(({ data }) => { if (data) img.src = data.signedUrl; });
+  return el('figure', { class: 'photo-wrap' }, img, el('figcaption', { class: 'muted', text: t('photoCaption') }));
 }
 
 function statusBadge(s) {

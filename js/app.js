@@ -42,28 +42,59 @@ function printSettings(f) {
 // The deadline can't be in the past.
 orderForm.neededBy.min = new Date().toISOString().slice(0, 10);
 
-function chosenFilament() {
-  const r = orderForm.querySelector('input[name=filament]:checked');
-  return r ? r.value : null;
+function chosenFilaments() {
+  return [...orderForm.querySelectorAll('input[name=filament]:checked')].map(r => r.value);
 }
+function chosenFilament() { return chosenFilaments()[0] || null; }
+
+orderForm.querySelectorAll('input[name=colorMode]').forEach(r => r.addEventListener('change', renderFilaments));
+
+// Live 3D preview + model size as soon as a file is picked.
+const filePreview = document.getElementById('file-preview');
+const fileSize = document.getElementById('file-size');
+orderForm.file.addEventListener('change', async () => {
+  const file = orderForm.file.files[0];
+  filePreview.hidden = true;
+  fileSize.hidden = true;
+  if (!file || !/\.(3mf|stl)$/i.test(file.name) || file.size > MAX_FILE) return;
+  filePreview.hidden = false;
+  filePreview.textContent = t('loading3d');
+  try {
+    const s = await window.Viewer.show(filePreview, await file.arrayBuffer(), file.name);
+    fileSize.textContent = t('modelSize') + ': ' + fmtDims(s);
+    fileSize.hidden = false;
+  } catch (e) {
+    filePreview.textContent = t('previewFailed');
+  }
+});
+
+let allFilaments = [];   // also out-of-stock ones, to name them on old orders
 
 async function loadFilaments() {
   const { data, error } = await sb.from('filaments')
     .select('id, name, material, color, color_hex, grams_left, available')
-    .eq('available', true).gt('grams_left', 0).order('material').order('color');
-  filaments = error ? [] : data;
+    .order('material').order('color');
+  allFilaments = error ? [] : data;
+  filaments = allFilaments.filter(f => f.available && f.grams_left > 0);
   window.AIHelper.setFilaments(filaments);
   renderFilaments();
+  renderOrders();   // multi-colour orders need the filament list for their names
 }
 
 // Filaments shown as clickable spool cards instead of a dropdown.
+function isMulti() { return orderForm.colorMode.value === 'multi'; }
+
 function renderFilaments() {
-  const keep = chosenFilament();
+  const keep = chosenFilaments();
+  const multi = isMulti();
   filGrid.replaceChildren();
+  document.getElementById('multi-hint').hidden = !multi;
+  document.getElementById('color-notes-box').hidden = !multi;
   if (!filaments.length) { filGrid.append(el('p', { class: 'muted', text: t('noFilaments') })); return; }
   filaments.forEach((f, i) => {
-    const radio = el('input', { type: 'radio', name: 'filament', value: f.id });
-    radio.checked = keep ? f.id === keep : i === 0;
+    // Radio buttons for one colour, checkboxes for several.
+    const radio = el('input', { type: multi ? 'checkbox' : 'radio', name: 'filament', value: f.id });
+    radio.checked = keep.length ? keep.includes(f.id) && (multi || f.id === keep[0]) : (!multi && i === 0);
     filGrid.append(el('label', { class: 'fil-card' },
       radio,
       spool(f.color_hex),
@@ -92,14 +123,18 @@ function renderOrders() {
     else if (o.source_type === 'file') what = el('span', { text: t('file') + ': ' + (o.file_path || '').split('/').pop().replace(/^\d+-/, '') });
     else what = el('span', { text: o.description });
 
-    const opts = [filamentLabel(o.filaments), settingsText(o), '× ' + o.quantity].join(' · ');
+    const opts = [settingsText(o), '× ' + o.quantity].join(' · ');
 
     const card = el('div', { class: 'order' },
       el('div', { class: 'order-head' }, statusBadge(o.status), el('span', { class: 'muted', text: fmtDate(o.created_at) })),
       progress(o.status),
       el('div', {}, what),
-      el('div', { class: 'muted with-spool' }, spool(o.filaments && o.filaments.color_hex, true), opts),
+      el('div', { class: 'muted with-spool' }, ...filamentsLine(o, allFilaments)),
+      o.color_notes ? el('div', { class: 'desc', text: t('colorsLabel') + ': ' + o.color_notes }) : null,
+      el('div', { class: 'muted', text: opts }),
       el('div', { class: 'muted', text: orderDetails(o) }),
+      o.source_type === 'file' ? previewButton(o.file_path) : null,
+      photoView(o.photo_path),
       o.notes ? el('div', { class: 'muted', text: o.notes }) : null,
       o.price !== null ? el('div', {}, el('strong', { text: t('price') + ': ' + fmtPrice(o.price) }), o.paid ? ' ✓ ' + t('paid') : '') : null,
       o.admin_note ? el('div', { class: 'note', text: t('message') + ': ' + o.admin_note }) : null,
@@ -179,6 +214,15 @@ orderForm.addEventListener('submit', async e => {
 
   if (!row.filament_id) return showMsg(orderMsg, t('errFilament'), 'err');
 
+  if (isMulti()) {
+    const ids = chosenFilaments();
+    const notes = f.colorNotes.value.trim();
+    if (ids.length < 2) return showMsg(orderMsg, t('errMulti'), 'err');
+    if (notes.length < 5) { f.colorNotes.focus(); return showMsg(orderMsg, t('errColorNotes'), 'err'); }
+    row.filament_ids = ids;
+    row.color_notes = notes;
+  }
+
   if (f.sizeMode.value === 'custom') {
     const cm = v => (v.value === '' ? null : Number(v.value));
     row.width_cm = cm(f.width);
@@ -223,6 +267,8 @@ orderForm.addEventListener('submit', async e => {
   f.querySelectorAll('[data-src]').forEach(n => { n.hidden = n.dataset.src !== 'makerworld'; });
   updateSizeMode();
   updateProfile();
+  filePreview.hidden = true;
+  fileSize.hidden = true;
   renderFilaments();
   loadOrders();
 });

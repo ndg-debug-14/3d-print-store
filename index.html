@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3D Prints</title>
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
   <header class="top">
@@ -113,9 +113,20 @@
             <textarea name="description" rows="4"></textarea>
           </label>
 
+          <div class="preview" id="file-preview" hidden></div>
+          <p class="muted" id="file-size" hidden></p>
+
           <fieldset class="field">
             <legend data-i18n="filament"></legend>
+            <div class="seg">
+              <label><input type="radio" name="colorMode" value="single" checked><span data-i18n="single"></span></label>
+              <label><input type="radio" name="colorMode" value="multi"><span data-i18n="multi"></span></label>
+            </div>
+            <p class="muted small" id="multi-hint" hidden data-i18n="multiHint"></p>
             <div class="fil-grid" id="fil-grid"></div>
+            <label id="color-notes-box" class="color-notes" hidden><span data-i18n="colorNotes"></span>
+              <textarea name="colorNotes" rows="3" data-i18n-ph="colorNotesPh"></textarea>
+            </label>
           </fieldset>
 
           <fieldset class="field">
@@ -272,10 +283,11 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=2"></script>
-  <script src="js/common.js?v=2"></script>
-  <script src="js/admin.js?v=2"></script>
-  <script src="js/ai.js?v=2"></script>
-  <script src="js/app.js?v=2"></script>
+  <script src="js/config.js?v=3"></script>
+  <script src="js/common.js?v=3"></script>
+  <script src="js/admin.js?v=3"></script>
+  <script src="js/ai.js?v=3"></script>
+  <script src="js/viewer.js?v=3"></script>
+  <script src="js/app.js?v=3"></script>
 </body>
 </html>

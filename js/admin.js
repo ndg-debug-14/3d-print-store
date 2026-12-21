@@ -98,6 +98,7 @@ function orderCard(o) {
   const note = el('textarea', { rows: '2' });
   note.value = o.admin_note || '';
   const msg = el('span', { class: 'msg' });
+  const calc = calcBox(o, price);
 
   const save = el('button', { type: 'button', class: 'primary', text: t('save'), onclick: async () => {
     save.disabled = true;
@@ -105,7 +106,8 @@ function orderCard(o) {
       status: status.value,
       price: price.value === '' ? null : Number(price.value),
       paid: paid.checked,
-      admin_note: note.value.trim() || null
+      admin_note: note.value.trim() || null,
+      ...calc.read()
     };
     // Setting a price on a new order moves it to "quoted", so the customer
     // gets Accept / Decline buttons.
@@ -123,6 +125,14 @@ function orderCard(o) {
     showMsg(msg, t('saved'), 'ok');
     head.replaceChild(statusBadge(o.status), head.firstChild);
     renderStats();
+
+    // Ready or Delivered with grams entered: subtract from the spools (once).
+    if (['done', 'shipped'].includes(o.status) && o.grams_by_filament && !o.stock_deducted) {
+      const r = await sb.rpc('deduct_stock', { order_id: o.id });
+      if (r.error) return showMsg(msg, r.error.message, 'err');
+      o.stock_deducted = true;
+      await loadFilaments();   // also re-renders this card with the new stock note
+    }
   } });
 
   const fil = o.filaments;
@@ -151,19 +161,99 @@ function orderCard(o) {
     head,
     counterBox,
     what,
-    el('div', { class: 'muted' },
-      fil ? spool(fil.color_hex, true) : null,
-      [filamentLabel(fil),
-        t('settings') + ': ' + settingsText(o, 'yourChoice'),
-        t('quantity') + ': ' + o.quantity].join(' · ')),
+    o.source_type === 'file' ? previewButton(o.file_path) : null,
+    el('div', { class: 'muted with-spool' }, ...filamentsLine(o, filaments)),
+    o.color_notes ? el('div', { class: 'colors-box', text: t('colorsLabel') + ': ' + o.color_notes }) : null,
+    el('div', { class: 'muted', text: [t('settings') + ': ' + settingsText(o, 'yourChoice'),
+      t('quantity') + ': ' + o.quantity].join(' · ') }),
     el('div', { class: 'details', text: orderDetails(o) }),
     o.notes ? el('div', { class: 'desc', text: t('notes') + ': ' + o.notes }) : null,
+    calc.box,
+    photoBox(o),
     el('div', { class: 'row' },
       el('label', {}, el('span', { text: 'Status' }), status),
       el('label', {}, el('span', { text: t('price') + ' (' + cfg.CURRENCY + ')' }), price),
       el('label', { class: 'check' }, paid, el('span', { text: t('paid') }))),
     el('label', {}, el('span', { text: t('adminNote') }), note),
     el('div', { class: 'actions' }, save, msg));
+}
+
+// Price calculator: grams per filament + hours -> suggested price.
+// The grams are saved with the order and later subtracted from stock.
+function calcBox(o, priceInput) {
+  const P = cfg.PRICING;
+  const list = orderFilaments(o, filaments);
+  const saved = o.grams_by_filament || {};
+  const grams = list.map(f => {
+    const inp = el('input', { type: 'number', min: '0', step: '1', value: saved[f.id] ?? '', placeholder: 'g' });
+    if (o.stock_deducted) inp.disabled = true;   // already taken from stock
+    return { f, inp };
+  });
+  const hours = el('input', { type: 'number', min: '0', step: '0.1', value: o.print_hours ?? '', placeholder: 'h' });
+  const out = el('strong', { text: '—' });
+  let suggestion = null;
+
+  function update() {
+    const g = grams.reduce((s, x) => s + (Number(x.inp.value) || 0), 0);
+    const h = Number(hours.value) || 0;
+    if (!g && !h) { suggestion = null; out.textContent = '—'; return; }
+    const raw = P.baseFee + g * P.perGram + h * P.perHour;
+    suggestion = Math.ceil(raw / P.roundTo) * P.roundTo;
+    out.textContent = fmtPrice(suggestion) + '  (' + Math.round(g) + ' g · ' + h + ' h)';
+  }
+  [...grams.map(x => x.inp), hours].forEach(i => i.addEventListener('input', update));
+  update();
+
+  const stockNote = el('div', { class: 'muted small', text:
+    o.stock_deducted ? t('stockDone') : list.length ? t('stockPending') : t('stockNoGrams') });
+
+  const box = el('details', { class: 'calc', open: o.status === 'new' || o.status === 'countered' ? true : null },
+    el('summary', { text: '🧮 ' + t('calc') }),
+    el('div', { class: 'row' },
+      ...grams.map(({ f, inp }) => el('label', {},
+        el('span', { class: 'with-spool' }, spool(f.color_hex, true), t('gramsFor') + ' · ' + f.color), inp)),
+      el('label', {}, el('span', { text: t('hours') }), hours)),
+    el('div', { class: 'actions' },
+      el('span', { text: t('suggested') + ': ' }), out,
+      el('button', { type: 'button', class: 'ghost', text: t('usePrice'),
+        onclick: () => { if (suggestion !== null) priceInput.value = suggestion.toFixed(2); } })),
+    stockNote);
+
+  return {
+    box,
+    read() {
+      const map = {};
+      for (const { f, inp } of grams) if (inp.value !== '') map[f.id] = Math.max(0, Math.round(Number(inp.value)));
+      const r = { print_hours: hours.value === '' ? null : Math.max(0, Number(hours.value)) };
+      if (!o.stock_deducted) r.grams_by_filament = Object.keys(map).length ? map : null;
+      return r;
+    }
+  };
+}
+
+// Show the finished-print photo, or let you upload one.
+function photoBox(o) {
+  const input = el('input', { type: 'file', accept: 'image/*' });
+  const msg = el('span', { class: 'msg' });
+  const btn = el('button', { type: 'button', class: 'ghost', text: '📷 ' + t('uploadPhoto'), onclick: () => input.click() });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    btn.disabled = true;
+    showMsg(msg, '…');
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+    // Stored in the customer's folder so they can open it.
+    const path = `${o.user_id}/photo-${Date.now()}.${ext}`;
+    const up = await sb.storage.from('models').upload(path, file, { contentType: file.type || 'image/jpeg' });
+    if (up.error) { btn.disabled = false; return showMsg(msg, up.error.message, 'err'); }
+    const { error } = await sb.from('orders').update({ photo_path: path }).eq('id', o.id);
+    btn.disabled = false;
+    if (error) return showMsg(msg, error.message, 'err');
+    if (o.photo_path) sb.storage.from('models').remove([o.photo_path]);   // replace the old one
+    o.photo_path = path;
+    renderOrders();
+  });
+  return el('div', { class: 'photo-admin' }, photoView(o.photo_path), el('div', { class: 'actions' }, btn, msg));
 }
 
 async function downloadFile(path) {
@@ -188,6 +278,7 @@ async function loadFilaments() {
   if (error) return showMsg(filMsg, error.message, 'err');
   filaments = data;
   renderFilaments();
+  renderOrders();   // orders show filament names, which need this list
   renderStats();
 }
 
