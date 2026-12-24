@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>3D Prints</title>
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <header class="top">
@@ -240,6 +240,7 @@
         <div class="tabs">
           <button type="button" class="tab active" data-view="orders" data-i18n="orders"></button>
           <button type="button" class="tab" data-view="filaments" data-i18n="filaments"></button>
+          <button type="button" class="tab" data-view="test" data-i18n="tabTest"></button>
         </div>
         <div class="actions">
           <button type="button" class="ghost danger" id="clear-test" data-i18n="clearTest"></button>
@@ -279,15 +280,30 @@
         </form>
         <p class="msg" id="fil-msg"></p>
       </section>
+
+      <section id="view-test" class="card" hidden>
+        <h2 data-i18n="tabTest"></h2>
+        <p class="muted" data-i18n="testIntro"></p>
+        <form id="test-signup" class="row">
+          <!-- type=text so you can see it, and the browser won't offer to save it over your real password -->
+          <label><span data-i18n="testPassword"></span><input name="password" type="text" required minlength="6" autocomplete="off"></label>
+          <label><span>&nbsp;</span><button type="submit" class="primary" data-i18n="testCreate"></button></label>
+        </form>
+        <p class="pay" data-i18n="testLimit"></p>
+        <p class="msg" id="test-msg"></p>
+        <h3 data-i18n="testAccounts"></h3>
+        <ul class="test-list" id="test-list"></ul>
+        <button type="button" class="ghost danger" id="test-delete" data-i18n="testDelete"></button>
+      </section>
     </div>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/config.js?v=3"></script>
-  <script src="js/common.js?v=3"></script>
-  <script src="js/admin.js?v=3"></script>
-  <script src="js/ai.js?v=3"></script>
-  <script src="js/viewer.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
+  <script src="js/config.js?v=4"></script>
+  <script src="js/common.js?v=4"></script>
+  <script src="js/admin.js?v=4"></script>
+  <script src="js/ai.js?v=4"></script>
+  <script src="js/viewer.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
 </body>
 </html>

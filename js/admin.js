@@ -41,10 +41,88 @@ let filaments = [];
 
 // ---------- view tabs ----------
 document.querySelectorAll('.tab[data-view]').forEach(tab => tab.addEventListener('click', () => {
-  document.querySelectorAll('.tab[data-view]').forEach(x => x.classList.toggle('active', x === tab));
-  document.getElementById('view-orders').hidden = tab.dataset.view !== 'orders';
-  document.getElementById('view-filaments').hidden = tab.dataset.view !== 'filaments';
+  document.querySelectorAll('.tab[data-view]').forEach(x => {
+    x.classList.toggle('active', x === tab);
+    document.getElementById('view-' + x.dataset.view).hidden = x !== tab;
+  });
+  if (tab.dataset.view === 'test') renderTestAccounts();
 }));
+
+// ---------- test sign-up ----------
+// Signs up a throwaway account at a Gmail "+" address (name+test123456@gmail.com).
+// Gmail delivers it to your normal inbox, but Supabase treats it as a new
+// person, so you receive the same confirmation email your family gets.
+const testForm = document.getElementById('test-signup');
+const testMsg = document.getElementById('test-msg');
+const testList = document.getElementById('test-list');
+let testClient = null;
+
+async function myEmailParts() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user || !user.email) return null;
+  const [local, domain] = user.email.toLowerCase().split('@');
+  return { local, domain };
+}
+
+// Test accounts are the ones whose email starts with "<your name>+test" at your domain.
+async function testAccounts() {
+  const me = await myEmailParts();
+  if (!me) return [];
+  const { data } = await sb.from('profiles').select('id, email, created_at');
+  return (data || []).filter(p => p.email &&
+    p.email.endsWith('@' + me.domain) && p.email.split('@')[0].startsWith(me.local + '+test'));
+}
+
+async function renderTestAccounts() {
+  const list = await testAccounts();
+  testList.replaceChildren(...(list.length
+    ? list.map(a => el('li', {}, el('strong', { text: a.email }), ' ', el('span', { class: 'muted', text: fmtDate(a.created_at) })))
+    : [el('li', { class: 'muted', text: t('testNone') })]));
+}
+
+testForm.addEventListener('submit', async e => {
+  e.preventDefault();
+  const me = await myEmailParts();
+  if (!me) return;
+  const email = `${me.local}+test${Date.now().toString().slice(-6)}@${me.domain}`;
+  const btn = testForm.querySelector('button[type=submit]');
+  btn.disabled = true;
+  showMsg(testMsg, t('sending'));
+  // A second client that keeps its login in memory only, so creating the
+  // test account never logs you out of your admin account.
+  testClient = testClient || window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sb-signup-test' }
+  });
+  const { data, error } = await testClient.auth.signUp({
+    email,
+    password: testForm.password.value,
+    options: { data: { full_name: 'Test account' }, emailRedirectTo: location.origin + location.pathname }
+  });
+  btn.disabled = false;
+  if (error) return showMsg(testMsg, authErrorText(error), 'err');
+  testForm.reset();
+  if (data.session) showMsg(testMsg, t('testNoEmail'), 'err');   // email confirmation is off
+  else showMsg(testMsg, t('testSent').replace('{e}', email), 'ok');
+  renderTestAccounts();
+});
+
+document.getElementById('test-delete').addEventListener('click', async e => {
+  const list = await testAccounts();
+  if (!list.length) return showMsg(testMsg, t('testNone'));
+  if (!confirm(t('testDeleteConfirm').replace('{n}', list.length))) return;
+  e.target.disabled = true;
+  // Files first: the database is not allowed to delete stored files itself.
+  for (const a of list) {
+    const { data: files } = await sb.storage.from('models').list(a.id, { limit: 1000 });
+    if (files && files.length) await sb.storage.from('models').remove(files.map(f => a.id + '/' + f.name));
+  }
+  const { data, error } = await sb.rpc('delete_test_accounts');
+  e.target.disabled = false;
+  if (error) return showMsg(testMsg, error.message, 'err');
+  showMsg(testMsg, t('testDeleted').replace('{n}', data), 'ok');
+  renderTestAccounts();
+  loadOrders();   // their orders were deleted with them
+});
 
 // ---------- orders ----------
 function renderFilter() {

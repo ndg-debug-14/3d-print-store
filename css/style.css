@@ -282,6 +282,8 @@ fieldset.choice legend { grid-column: 1 / -1; }
 .size-row { margin-top: 8px; }
 fieldset.field .row label.check { margin-top: 0; flex: 0 1 auto; }
 
+.test-list { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 4px; }
+
 .counter { display: grid; gap: 6px; }
 .quote > .msg:empty { display: none; }
 .counter input { width: 110px !important; }

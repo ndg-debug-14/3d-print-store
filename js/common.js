@@ -78,6 +78,17 @@ const STR = {
     statAccepted: 'Por imprimir', statUnpaid: 'Sin cobrar', statEarned: 'Ganado en total',
     viewAsCustomer: 'Ver como cliente', viewingAsCustomer: 'Estás viendo la tienda como cliente. Tus pedidos de prueba aparecen en el panel de admin.',
     backToAdmin: 'Volver al admin',
+    tabTest: 'Probar registro',
+    testIntro: 'Crea una cuenta de prueba con una versión "+" de tu Gmail (por ejemplo nombre+test123456@gmail.com). Gmail la entrega en tu bandeja normal, pero Supabase la trata como otra persona, así que recibes el mismo correo de confirmación que tu familia.',
+    testPassword: 'Contraseña de la cuenta de prueba (mín. 6)', testCreate: 'Crear cuenta de prueba',
+    testSent: 'Cuenta de prueba {e} creada. Mira tu Gmail (también spam) y abre el enlace en el móvil. En este portátil entrarías como la cuenta de prueba.',
+    testNoEmail: 'La cuenta se creó sin correo, porque la confirmación por email está desactivada en Supabase.',
+    testLimit: 'El servicio de correo gratuito de Supabase solo envía 2 correos por hora para toda la web. Cada prueba gasta uno, así que probar puede retrasar los correos de tu familia.',
+    testAccounts: 'Tus cuentas de prueba', testNone: 'No hay cuentas de prueba.', testDelete: 'Borrar cuentas de prueba',
+    testDeleteConfirm: '¿Borrar {n} cuenta(s) de prueba con sus pedidos y archivos? Las cuentas reales no se tocan.',
+    testDeleted: '{n} cuenta(s) de prueba borradas.',
+    errRateLimit: 'Demasiados correos: Supabase solo envía 2 por hora. Inténtalo de nuevo dentro de una hora.',
+    errNotAuthorized: 'Supabase no ha querido enviar correo a esta dirección. Su servicio gratuito puede que solo envíe a miembros de tu equipo de Supabase.',
     // admin
     adminTitle: 'Panel de admin', noAccess: 'Esta cuenta no es de administrador.',
     orders: 'Pedidos', filaments: 'Filamentos', all: 'Todos', save: 'Guardar', saved: 'Guardado',
@@ -161,6 +172,17 @@ const STR = {
     statAccepted: 'To print', statUnpaid: 'Unpaid', statEarned: 'Lifetime earned',
     viewAsCustomer: 'View as customer', viewingAsCustomer: 'You are viewing the shop as a customer. Your test orders show up in the admin panel.',
     backToAdmin: 'Back to admin',
+    tabTest: 'Test sign-up',
+    testIntro: 'Creates a test account at a "+" version of your Gmail address (for example name+test123456@gmail.com). Gmail delivers it to your normal inbox, but Supabase treats it as a new person, so you get the same confirmation email as your family.',
+    testPassword: 'Password for the test account (min. 6)', testCreate: 'Create test account',
+    testSent: 'Test account {e} created. Check your Gmail (also spam) and open the link on your phone. On this laptop it would log you in as the test account.',
+    testNoEmail: 'The account was created without an email, because email confirmation is turned off in Supabase.',
+    testLimit: 'Supabase\'s free email service sends only 2 emails per hour for the whole site. Each test uses one, so testing can delay your family\'s emails.',
+    testAccounts: 'Your test accounts', testNone: 'No test accounts.', testDelete: 'Delete test accounts',
+    testDeleteConfirm: 'Delete {n} test account(s) with their orders and files? Real accounts are not touched.',
+    testDeleted: '{n} test account(s) deleted.',
+    errRateLimit: 'Too many emails: Supabase sends only 2 per hour. Please try again in an hour.',
+    errNotAuthorized: 'Supabase refused to email this address. Its free email service may only send to members of your Supabase team.',
     adminTitle: 'Admin panel', noAccess: 'This account is not an admin.',
     orders: 'Orders', filaments: 'Filaments', all: 'All', save: 'Save', saved: 'Saved',
     download: 'Download', customer: 'Customer', adminNote: 'Message to customer', delete: 'Delete',
@@ -317,6 +339,14 @@ function photoView(path) {
   return el('figure', { class: 'photo-wrap' }, img, el('figcaption', { class: 'muted', text: t('photoCaption') }));
 }
 
+// Plain-language text for the two email errors family members can hit.
+function authErrorText(e) {
+  const m = (e && (e.code || '') + ' ' + (e.message || '')) || '';
+  if (/rate.?limit/i.test(m)) return t('errRateLimit');
+  if (/not.?authorized/i.test(m)) return t('errNotAuthorized');
+  return e.message;
+}
+
 function statusBadge(s) {
   return el('span', { class: 'badge s-' + s, text: t('status_' + s) });
 }
@@ -381,7 +411,7 @@ function setupAuth({ allowSignup, onIn, onOut }) {
     } else {
       res = await sb.auth.signInWithPassword({ email, password });
     }
-    if (res.error) showMsg(msg, res.error.message, 'err');
+    if (res.error) showMsg(msg, authErrorText(res.error), 'err');
     else if (res.data.session) showMsg(msg, '');
     submit.disabled = false;
   });
