@@ -87,6 +87,8 @@ const STR = {
     testAccounts: 'Tus cuentas de prueba', testNone: 'No hay cuentas de prueba.', testDelete: 'Borrar cuentas de prueba',
     testDeleteConfirm: '¿Borrar {n} cuenta(s) de prueba con sus pedidos y archivos? Las cuentas reales no se tocan.',
     testDeleted: '{n} cuenta(s) de prueba borradas.',
+    deleteOrder: 'Borrar pedido', notDeleted: 'El pedido no se ha borrado.',
+    confirmDeleteOrder: '¿Borrar para siempre este pedido de {n}? Tampoco lo verá ya. Para solo ocultarlo, pon el estado en Cancelado.',
     errRateLimit: 'Demasiados correos: Supabase solo envía 2 por hora. Inténtalo de nuevo dentro de una hora.',
     errNotAuthorized: 'Supabase no ha querido enviar correo a esta dirección. Su servicio gratuito puede que solo envíe a miembros de tu equipo de Supabase.',
     // admin
@@ -181,6 +183,8 @@ const STR = {
     testAccounts: 'Your test accounts', testNone: 'No test accounts.', testDelete: 'Delete test accounts',
     testDeleteConfirm: 'Delete {n} test account(s) with their orders and files? Real accounts are not touched.',
     testDeleted: '{n} test account(s) deleted.',
+    deleteOrder: 'Delete order', notDeleted: 'The order was not deleted.',
+    confirmDeleteOrder: 'Delete this order from {n} for good? They will not see it any more either. To only hide it, set the status to Cancelled instead.',
     errRateLimit: 'Too many emails: Supabase sends only 2 per hour. Please try again in an hour.',
     errNotAuthorized: 'Supabase refused to email this address. Its free email service may only send to members of your Supabase team.',
     adminTitle: 'Admin panel', noAccess: 'This account is not an admin.',

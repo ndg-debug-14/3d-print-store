@@ -178,6 +178,23 @@ function orderCard(o) {
   const msg = el('span', { class: 'msg' });
   const calc = calcBox(o, price);
 
+  // Delete this order for good (also its uploaded file and photo).
+  const del = el('button', { type: 'button', class: 'ghost danger', text: t('deleteOrder'), onclick: async () => {
+    if (!confirm(t('confirmDeleteOrder').replace('{n}', (o.profiles && o.profiles.full_name) || '?'))) return;
+    del.disabled = true;
+    // .select() returns the deleted row, so we know it really was deleted.
+    const { data, error } = await sb.from('orders').delete().eq('id', o.id).select('id');
+    if (error || !data || !data.length) {
+      del.disabled = false;
+      return showMsg(msg, error ? error.message : t('notDeleted'), 'err');
+    }
+    const files = [o.file_path, o.photo_path].filter(Boolean);
+    if (files.length) await sb.storage.from('models').remove(files);
+    orders = orders.filter(x => x !== o);
+    renderOrders();
+    renderStats();
+  } });
+
   const save = el('button', { type: 'button', class: 'primary', text: t('save'), onclick: async () => {
     save.disabled = true;
     const upd = {
@@ -253,7 +270,7 @@ function orderCard(o) {
       el('label', {}, el('span', { text: t('price') + ' (' + cfg.CURRENCY + ')' }), price),
       el('label', { class: 'check' }, paid, el('span', { text: t('paid') }))),
     el('label', {}, el('span', { text: t('adminNote') }), note),
-    el('div', { class: 'actions' }, save, msg));
+    el('div', { class: 'actions' }, save, del, msg));
 }
 
 // Price calculator: grams per filament + hours -> suggested price.
